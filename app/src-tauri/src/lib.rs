@@ -22,6 +22,9 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             database::get_categories,
+            database::create_category,
+            database::rename_category,
+            database::delete_category,
             database::list_expenses,
             database::create_expense,
             database::update_expense,

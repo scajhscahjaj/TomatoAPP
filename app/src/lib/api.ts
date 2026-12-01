@@ -2,6 +2,7 @@ import { invoke } from "@tauri-apps/api/core";
 import { open, save } from "@tauri-apps/plugin-dialog";
 import type {
   Category,
+  CategoryCreateInput,
   DataInfo,
   Expense,
   ExpenseInput,
@@ -17,6 +18,18 @@ async function selectedPath(result: string | string[] | null): Promise<string | 
 export const api = {
   getCategories(): Promise<Category[]> {
     return invoke("get_categories");
+  },
+
+  createCategory(input: CategoryCreateInput): Promise<Category> {
+    return invoke("create_category", { input });
+  },
+
+  renameCategory(id: string, name: string): Promise<Category> {
+    return invoke("rename_category", { id, name });
+  },
+
+  deleteCategory(id: string): Promise<void> {
+    return invoke("delete_category", { id });
   },
 
   listExpenses(month?: string): Promise<Expense[]> {

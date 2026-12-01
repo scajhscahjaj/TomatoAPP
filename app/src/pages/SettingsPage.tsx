@@ -1,13 +1,16 @@
 import { useEffect, useState } from "react";
 import { getVersion } from "@tauri-apps/api/app";
+import { CategoryManager } from "../components/CategoryManager";
 import { api } from "../lib/api";
-import type { DataInfo } from "../types";
+import type { Category, DataInfo } from "../types";
 import { Icon } from "../components/Icon";
 
 type Notify = (message: string, tone?: "success" | "error") => void;
 
 interface SettingsPageProps {
   month: string;
+  categories: Category[];
+  onCategoriesChanged: () => Promise<void>;
   onDataChanged: () => void;
   notify: Notify;
 }
@@ -18,12 +21,15 @@ function errorText(error: unknown): string {
 
 export function SettingsPage({
   month,
+  categories,
+  onCategoriesChanged,
   onDataChanged,
   notify,
 }: SettingsPageProps) {
   const [dataInfo, setDataInfo] = useState<DataInfo | null>(null);
-  const [version, setVersion] = useState("0.1.0");
+  const [version, setVersion] = useState("0.1.1");
   const [busy, setBusy] = useState("");
+  const [categoryManagerOpen, setCategoryManagerOpen] = useState(false);
 
   async function refreshInfo() {
     try {
@@ -92,6 +98,11 @@ export function SettingsPage({
     }
   }
 
+  async function categoriesChanged() {
+    await onCategoriesChanged();
+    await refreshInfo();
+  }
+
   return (
     <div className="page settings-page">
       <div className="page-heading">
@@ -141,6 +152,31 @@ export function SettingsPage({
           <p className="settings-hint">
             数据文件保存在应用专用目录。移动或手动修改数据库文件可能导致账本损坏。
           </p>
+        </section>
+
+        <section className="panel settings-card">
+          <div className="settings-card-heading">
+            <span className="settings-icon settings-icon--warm">
+              <Icon name="more" size={22} />
+            </span>
+            <div>
+              <p className="eyebrow">分类管理</p>
+              <h2>管理你的记账分类</h2>
+            </div>
+          </div>
+          <p className="settings-description">
+            预置分类不能修改或删除。你可以新增一级和二级分类，也可以修改或删除自己创建的分类。
+          </p>
+          <div className="settings-actions">
+            <button
+              type="button"
+              className="button button--soft"
+              onClick={() => setCategoryManagerOpen(true)}
+            >
+              <Icon name="settings" size={17} />
+              打开分类管理
+            </button>
+          </div>
         </section>
 
         <section className="panel settings-card">
@@ -215,10 +251,19 @@ export function SettingsPage({
           </p>
           <div className="about-note">
             <Icon name="info" size={17} />
-            <span>首版暂不支持云同步和自定义分类</span>
+            <span>支持自定义分类；首版暂不支持云同步</span>
           </div>
         </section>
       </div>
+
+      {categoryManagerOpen && (
+        <CategoryManager
+          categories={categories}
+          onChanged={categoriesChanged}
+          onClose={() => setCategoryManagerOpen(false)}
+          notify={notify}
+        />
+      )}
     </div>
   );
 }

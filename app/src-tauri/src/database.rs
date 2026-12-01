@@ -199,6 +199,15 @@ pub struct ExpenseInput {
     pub note: String,
 }
 
+#[derive(Debug, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CategoryCreateInput {
+    pub name: String,
+    pub parent_id: Option<String>,
+    #[serde(default)]
+    pub child_name: Option<String>,
+}
+
 #[derive(Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DataInfo {
@@ -228,6 +237,10 @@ fn open_connection(path: &Path) -> Result<Connection, String> {
 
 pub fn initialize(path: &Path) -> Result<(), String> {
     let mut connection = open_connection(path)?;
+    initialize_connection(&mut connection)
+}
+
+fn initialize_connection(connection: &mut Connection) -> Result<(), String> {
     let transaction = connection
         .transaction()
         .map_err(|error| format!("无法开始初始化账本：{error}"))?;
@@ -309,6 +322,248 @@ fn query_categories(connection: &Connection) -> Result<Vec<Category>, String> {
 
     rows.collect::<Result<Vec<_>, _>>()
         .map_err(|error| format!("分类数据格式有误：{error}"))
+}
+
+fn query_category_by_id(connection: &Connection, id: &str) -> Result<Option<Category>, String> {
+    connection
+        .query_row(
+            "SELECT id, parent_id, name, icon, sort_order, is_system
+             FROM categories
+             WHERE id = ?1",
+            params![id],
+            |row| {
+                Ok(Category {
+                    id: row.get(0)?,
+                    parent_id: row.get(1)?,
+                    name: row.get(2)?,
+                    icon: row.get(3)?,
+                    sort_order: row.get(4)?,
+                    is_system: row.get::<_, i64>(5)? == 1,
+                })
+            },
+        )
+        .optional()
+        .map_err(|error| format!("无法读取分类：{error}"))
+}
+
+fn normalized_category_name(value: &str) -> Result<String, String> {
+    let name = value.trim();
+    if name.is_empty() {
+        return Err("分类名称不能为空".to_string());
+    }
+    if name.chars().count() > 20 {
+        return Err("分类名称不能超过 20 个字".to_string());
+    }
+    if name.chars().any(char::is_control) {
+        return Err("分类名称不能包含换行等控制字符".to_string());
+    }
+    Ok(name.to_string())
+}
+
+fn category_name_exists(
+    connection: &Connection,
+    parent_id: Option<&str>,
+    name: &str,
+    excluded_id: Option<&str>,
+) -> Result<bool, String> {
+    connection
+        .query_row(
+            "SELECT EXISTS(
+                SELECT 1
+                FROM categories
+                WHERE parent_id IS ?1
+                  AND name = ?2
+                  AND (?3 IS NULL OR id <> ?3)
+             )",
+            params![parent_id, name, excluded_id],
+            |row| row.get(0),
+        )
+        .map_err(|error| format!("无法检查分类名称：{error}"))
+}
+
+fn create_category_in_connection(
+    connection: &mut Connection,
+    input: &CategoryCreateInput,
+) -> Result<Category, String> {
+    let transaction = connection
+        .transaction()
+        .map_err(|error| format!("无法开始新增分类：{error}"))?;
+
+    let category = if let Some(parent_id) = input.parent_id.as_deref() {
+        let parent_parent: Option<Option<String>> = transaction
+            .query_row(
+                "SELECT parent_id FROM categories WHERE id = ?1",
+                params![parent_id],
+                |row| row.get(0),
+            )
+            .optional()
+            .map_err(|error| format!("无法检查一级分类：{error}"))?;
+
+        match parent_parent {
+            None => return Err("所选一级分类不存在".to_string()),
+            Some(Some(_)) => return Err("只能在所选一级分类下新增二级分类".to_string()),
+            Some(None) => {}
+        }
+
+        let name = normalized_category_name(&input.name)?;
+        if category_name_exists(&transaction, Some(parent_id), &name, None)? {
+            return Err("同一上级分类下已存在同名分类".to_string());
+        }
+
+        let sort_order: i64 = transaction
+            .query_row(
+                "SELECT COALESCE(MAX(sort_order), 0) + 1
+                 FROM categories
+                 WHERE parent_id = ?1",
+                params![parent_id],
+                |row| row.get(0),
+            )
+            .map_err(|error| format!("无法确定分类顺序：{error}"))?;
+        let id = format!("user.{}", Uuid::new_v4());
+        transaction
+            .execute(
+                "INSERT INTO categories
+                 (id, parent_id, name, icon, sort_order, is_system)
+                 VALUES (?1, ?2, ?3, 'more', ?4, 0)",
+                params![id, parent_id, name, sort_order],
+            )
+            .map_err(|error| format!("无法新增二级分类：{error}"))?;
+
+        Category {
+            id,
+            parent_id: Some(parent_id.to_string()),
+            name,
+            icon: "more".to_string(),
+            sort_order,
+            is_system: false,
+        }
+    } else {
+        let name = normalized_category_name(&input.name)?;
+        let child_name = match input.child_name.as_deref() {
+            Some(value) => normalized_category_name(value)?,
+            None => return Err("新增一级大类时必须同时创建第一个二级小类".to_string()),
+        };
+        if category_name_exists(&transaction, None, &name, None)? {
+            return Err("已存在同名一级分类".to_string());
+        }
+
+        let sort_order: i64 = transaction
+            .query_row(
+                "SELECT COALESCE(MAX(sort_order), 0) + 10
+                 FROM categories
+                 WHERE parent_id IS NULL",
+                [],
+                |row| row.get(0),
+            )
+            .map_err(|error| format!("无法确定一级分类顺序：{error}"))?;
+        let id = format!("user.{}", Uuid::new_v4());
+        let child_id = format!("user.{}", Uuid::new_v4());
+        transaction
+            .execute(
+                "INSERT INTO categories
+                 (id, parent_id, name, icon, sort_order, is_system)
+                 VALUES (?1, NULL, ?2, 'more', ?3, 0)",
+                params![id, name, sort_order],
+            )
+            .map_err(|error| format!("无法新增一级分类：{error}"))?;
+        transaction
+            .execute(
+                "INSERT INTO categories
+                 (id, parent_id, name, icon, sort_order, is_system)
+                 VALUES (?1, ?2, ?3, 'more', ?4, 0)",
+                params![child_id, id, child_name, sort_order + 1],
+            )
+            .map_err(|error| format!("无法新增第一个二级分类：{error}"))?;
+
+        Category {
+            id,
+            parent_id: None,
+            name,
+            icon: "more".to_string(),
+            sort_order,
+            is_system: false,
+        }
+    };
+
+    transaction
+        .commit()
+        .map_err(|error| format!("无法保存新增分类：{error}"))?;
+    Ok(category)
+}
+
+fn rename_category_in_connection(
+    connection: &Connection,
+    id: &str,
+    value: &str,
+) -> Result<Category, String> {
+    let mut category =
+        query_category_by_id(connection, id)?.ok_or_else(|| "要修改的分类不存在".to_string())?;
+    if category.is_system {
+        return Err("预置分类不能修改".to_string());
+    }
+
+    let name = normalized_category_name(value)?;
+    if category_name_exists(connection, category.parent_id.as_deref(), &name, Some(id))? {
+        return Err("同一上级分类下已存在同名分类".to_string());
+    }
+
+    connection
+        .execute(
+            "UPDATE categories SET name = ?1 WHERE id = ?2",
+            params![name, id],
+        )
+        .map_err(|error| format!("无法修改分类名称：{error}"))?;
+    category.name = name;
+    Ok(category)
+}
+
+fn delete_category_in_connection(connection: &mut Connection, id: &str) -> Result<(), String> {
+    let transaction = connection
+        .transaction()
+        .map_err(|error| format!("无法开始删除分类：{error}"))?;
+    let category =
+        query_category_by_id(&transaction, id)?.ok_or_else(|| "要删除的分类不存在".to_string())?;
+    if category.is_system {
+        return Err("预置分类不能删除".to_string());
+    }
+
+    let usage_count: i64 = transaction
+        .query_row(
+            "SELECT COUNT(*)
+             FROM expenses
+             WHERE primary_category_id = ?1 OR secondary_category_id = ?1",
+            params![id],
+            |row| row.get(0),
+        )
+        .map_err(|error| format!("无法检查分类使用情况：{error}"))?;
+    if usage_count > 0 {
+        return Err(format!(
+            "该分类正在被 {usage_count} 笔支出使用，请先修改这些支出的分类"
+        ));
+    }
+
+    if category.parent_id.is_none() {
+        let system_child_count: i64 = transaction
+            .query_row(
+                "SELECT COUNT(*) FROM categories WHERE parent_id = ?1 AND is_system = 1",
+                params![id],
+                |row| row.get(0),
+            )
+            .map_err(|error| format!("无法检查下级分类：{error}"))?;
+        if system_child_count > 0 {
+            return Err("该分类包含预置二级分类，不能删除".to_string());
+        }
+        transaction
+            .execute("DELETE FROM categories WHERE parent_id = ?1", params![id])
+            .map_err(|error| format!("无法删除下级分类：{error}"))?;
+    }
+
+    transaction
+        .execute("DELETE FROM categories WHERE id = ?1", params![id])
+        .map_err(|error| format!("无法删除分类：{error}"))?;
+    transaction
+        .commit()
+        .map_err(|error| format!("无法保存删除结果：{error}"))
 }
 
 fn query_expenses(connection: &Connection, month: Option<&str>) -> Result<Vec<Expense>, String> {
@@ -409,6 +664,31 @@ fn validate_expense(connection: &Connection, input: &ExpenseInput) -> Result<(),
 pub fn get_categories(state: State<'_, AppState>) -> Result<Vec<Category>, String> {
     let connection = open_connection(&state.db_path)?;
     query_categories(&connection)
+}
+
+#[tauri::command]
+pub fn create_category(
+    input: CategoryCreateInput,
+    state: State<'_, AppState>,
+) -> Result<Category, String> {
+    let mut connection = open_connection(&state.db_path)?;
+    create_category_in_connection(&mut connection, &input)
+}
+
+#[tauri::command]
+pub fn rename_category(
+    id: String,
+    name: String,
+    state: State<'_, AppState>,
+) -> Result<Category, String> {
+    let connection = open_connection(&state.db_path)?;
+    rename_category_in_connection(&connection, &id, &name)
+}
+
+#[tauri::command]
+pub fn delete_category(id: String, state: State<'_, AppState>) -> Result<(), String> {
+    let mut connection = open_connection(&state.db_path)?;
+    delete_category_in_connection(&mut connection, &id)
 }
 
 #[tauri::command]
@@ -652,4 +932,119 @@ pub fn import_backup(path: String, state: State<'_, AppState>) -> Result<(), Str
     transaction
         .commit()
         .map_err(|error| format!("无法保存恢复结果：{error}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn test_connection() -> Connection {
+        let mut connection = open_connection(Path::new(":memory:")).unwrap();
+        initialize_connection(&mut connection).unwrap();
+        connection
+    }
+
+    fn custom_category_input() -> CategoryCreateInput {
+        CategoryCreateInput {
+            name: "运动".to_string(),
+            parent_id: None,
+            child_name: Some("球类".to_string()),
+        }
+    }
+
+    #[test]
+    fn preset_categories_cannot_be_renamed_or_deleted() {
+        let mut connection = test_connection();
+
+        let rename_error =
+            rename_category_in_connection(&connection, "food", "餐饮改名").unwrap_err();
+        assert!(rename_error.contains("预置分类不能修改"));
+
+        let delete_error = delete_category_in_connection(&mut connection, "food").unwrap_err();
+        assert!(delete_error.contains("预置分类不能删除"));
+    }
+
+    #[test]
+    fn custom_primary_and_child_can_be_created_and_renamed() {
+        let mut connection = test_connection();
+        let primary =
+            create_category_in_connection(&mut connection, &custom_category_input()).unwrap();
+
+        assert!(!primary.is_system);
+        assert_eq!(primary.name, "运动");
+
+        let child = query_categories(&connection)
+            .unwrap()
+            .into_iter()
+            .find(|category| category.parent_id.as_deref() == Some(primary.id.as_str()))
+            .unwrap();
+        assert_eq!(child.name, "球类");
+        assert!(!child.is_system);
+
+        let renamed = rename_category_in_connection(&connection, &child.id, " 羽毛球 ").unwrap();
+        assert_eq!(renamed.name, "羽毛球");
+
+        let duplicate = create_category_in_connection(
+            &mut connection,
+            &CategoryCreateInput {
+                name: "羽毛球".to_string(),
+                parent_id: Some(primary.id),
+                child_name: None,
+            },
+        )
+        .unwrap_err();
+        assert!(duplicate.contains("同名分类"));
+    }
+
+    #[test]
+    fn used_custom_category_cannot_be_deleted() {
+        let mut connection = test_connection();
+        let primary =
+            create_category_in_connection(&mut connection, &custom_category_input()).unwrap();
+        let child = query_categories(&connection)
+            .unwrap()
+            .into_iter()
+            .find(|category| category.parent_id.as_deref() == Some(primary.id.as_str()))
+            .unwrap();
+
+        connection
+            .execute(
+                "INSERT INTO expenses
+                 (id, amount_cents, currency_code, occurred_at,
+                  primary_category_id, secondary_category_id, note, created_at, updated_at)
+                 VALUES ('expense-1', 100, 'CNY', '2026-12-01T12:00',
+                         ?1, ?2, '', '2026-12-01T12:00:00Z', '2026-12-01T12:00:00Z')",
+                params![primary.id, child.id],
+            )
+            .unwrap();
+
+        let error = delete_category_in_connection(&mut connection, &child.id).unwrap_err();
+        assert!(error.contains("1 笔支出"));
+        assert!(
+            query_category_by_id(&connection, &child.id)
+                .unwrap()
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn deleting_empty_custom_primary_removes_its_children() {
+        let mut connection = test_connection();
+        let primary =
+            create_category_in_connection(&mut connection, &custom_category_input()).unwrap();
+
+        delete_category_in_connection(&mut connection, &primary.id).unwrap();
+
+        assert!(
+            query_category_by_id(&connection, &primary.id)
+                .unwrap()
+                .is_none()
+        );
+        assert!(
+            !query_categories(&connection)
+                .unwrap()
+                .iter()
+                .any(|category| category.parent_id.as_deref() == Some(primary.id.as_str()))
+        );
+    }
 }

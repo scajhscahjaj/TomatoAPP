@@ -54,24 +54,17 @@ function App() {
     [],
   );
 
-  useEffect(() => {
-    let active = true;
-    api
-      .getCategories()
-      .then((result) => {
-        if (active) {
-          setCategories(result);
-        }
-      })
-      .catch((error) => {
-        if (active) {
-          notify(`无法读取分类：${errorText(error)}`, "error");
-        }
-      });
-    return () => {
-      active = false;
-    };
+  const loadCategories = useCallback(async () => {
+    try {
+      setCategories(await api.getCategories());
+    } catch (error) {
+      notify(`无法读取分类：${errorText(error)}`, "error");
+    }
   }, [notify]);
+
+  useEffect(() => {
+    void loadCategories();
+  }, [loadCategories]);
 
   useEffect(() => {
     let active = true;
@@ -145,6 +138,7 @@ function App() {
 
   function dataChanged() {
     setRefreshKey((key) => key + 1);
+    void loadCategories();
   }
 
   const todayText = new Intl.DateTimeFormat("zh-CN", {
@@ -190,7 +184,7 @@ function App() {
             </div>
           </div>
           <p className="sidebar-date">{todayText}</p>
-          <p className="sidebar-version">黑马记账 · 0.1.0</p>
+          <p className="sidebar-version">黑马记账 · 0.1.1</p>
         </div>
       </aside>
 
@@ -237,6 +231,8 @@ function App() {
             {page === "settings" && (
               <SettingsPage
                 month={month}
+                categories={categories}
+                onCategoriesChanged={loadCategories}
                 onDataChanged={dataChanged}
                 notify={notify}
               />

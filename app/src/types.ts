@@ -9,6 +9,12 @@ export interface Category {
   isSystem: boolean;
 }
 
+export interface CategoryCreateInput {
+  name: string;
+  parentId: string | null;
+  childName: string | null;
+}
+
 export interface Expense {
   id: string;
   amountCents: number;
