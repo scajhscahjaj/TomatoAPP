@@ -2,13 +2,11 @@
 
 一款使用人民币、两级分类、本地保存的个人支出记录桌面应用。
 
-## 历史安装包
+## Windows 安装包
 
-以下为改名前的历史安装包，仅用于保留旧版，不包含“番茄记账”改名：
-
-- 推荐：[黑马记账_0.1.1_Windows_x64_安装版.exe](release/Windows/黑马记账_0.1.1_Windows_x64_安装版.exe)
-- 备选：[黑马记账_0.1.1_Windows_x64.msi](release/Windows/黑马记账_0.1.1_Windows_x64.msi)
-- [SHA-256 校验值](release/Windows/SHA256SUMS-0.1.1.txt)
+- 推荐：[番茄记账_0.1.1_Windows_x64_安装版.exe](release/Windows/番茄记账_0.1.1_Windows_x64_安装版.exe)
+- 备选：[番茄记账_0.1.1_Windows_x64.msi](release/Windows/番茄记账_0.1.1_Windows_x64.msi)
+- [SHA-256 校验值](release/Windows/SHA256SUMS-番茄记账-0.1.1.txt)
 
 推荐双击 `.exe` 安装。当前安装包还没有购买商业代码签名，因此 Windows
 可能显示 SmartScreen 提示。请只运行由本项目生成的安装包，并在提示页面中按
@@ -37,8 +35,8 @@ C:\Users\<你的用户名>\AppData\Roaming\com.fanqie.ledger
 ```
 
 设置页面会显示当前电脑的准确路径。首次启动“番茄记账”时，程序会自动复制旧版
-`com.blackhorse.ledger` 目录中的账本，并保留旧文件作为回退备份。日常备份请使用
-应用中的“导出完整备份”，不要直接编辑数据库文件。
+账本，并保留旧文件作为回退备份。日常备份请使用应用中的“导出完整备份”，不要
+直接编辑数据库文件。
 
 ## 项目结构
 

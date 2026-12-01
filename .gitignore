@@ -2,8 +2,6 @@
 node_modules/
 dist/
 target/
-release/
-黑马记账/
 番茄记账/
 *.log
 .DS_Store
