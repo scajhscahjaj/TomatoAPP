@@ -1,0 +1,10 @@
+.npm-cache/
+node_modules/
+dist/
+target/
+release/
+黑马记账/
+*.log
+.DS_Store
+.idea/
+.vscode/
