@@ -7,6 +7,7 @@ import { currentMonth } from "./lib/format";
 import { HomePage } from "./pages/HomePage";
 import { RecordsPage } from "./pages/RecordsPage";
 import { SettingsPage } from "./pages/SettingsPage";
+import { SnakeGamePage } from "./pages/SnakeGamePage";
 import { StatsPage } from "./pages/StatsPage";
 import type {
   Category,
@@ -19,6 +20,7 @@ const navigation: { id: PageId; label: string; icon: IconName }[] = [
   { id: "home", label: "首页", icon: "home" },
   { id: "records", label: "明细", icon: "receipt" },
   { id: "stats", label: "统计", icon: "chart" },
+  { id: "game", label: "小游戏", icon: "gamepad" },
   { id: "settings", label: "设置", icon: "settings" },
 ];
 
@@ -228,6 +230,7 @@ function App() {
                 onAdd={openCreateForm}
               />
             )}
+            {page === "game" && <SnakeGamePage />}
             {page === "settings" && (
               <SettingsPage
                 month={month}

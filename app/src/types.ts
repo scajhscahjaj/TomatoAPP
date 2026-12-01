@@ -1,4 +1,4 @@
-export type PageId = "home" | "records" | "stats" | "settings";
+export type PageId = "home" | "records" | "stats" | "game" | "settings";
 
 export interface Category {
   id: string;
