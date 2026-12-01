@@ -56,7 +56,7 @@ export const api = {
     const path = await selectedPath(
       await save({
         title: "导出支出明细",
-        defaultPath: month ? `黑马记账-${month}.csv` : "黑马记账-全部账目.csv",
+        defaultPath: month ? `番茄记账-${month}.csv` : "番茄记账-全部账目.csv",
         filters: [{ name: "CSV 表格", extensions: ["csv"] }],
       }),
     );
@@ -71,8 +71,8 @@ export const api = {
     const path = await selectedPath(
       await save({
         title: "导出完整账本备份",
-        defaultPath: `黑马记账-完整备份-${date}.json`,
-        filters: [{ name: "黑马记账备份", extensions: ["json"] }],
+        defaultPath: `番茄记账-完整备份-${date}.json`,
+        filters: [{ name: "番茄记账备份", extensions: ["json"] }],
       }),
     );
     if (!path) {
@@ -84,10 +84,10 @@ export const api = {
   async importBackup(): Promise<boolean> {
     const path = await selectedPath(
       await open({
-        title: "选择黑马记账备份",
+        title: "选择番茄记账备份",
         multiple: false,
         directory: false,
-        filters: [{ name: "黑马记账备份", extensions: ["json"] }],
+        filters: [{ name: "番茄记账备份", extensions: ["json"] }],
       }),
     );
     if (!path) {

@@ -119,7 +119,7 @@ export function SettingsPage({
         <div>
           <h2>本地优先，不上传账目</h2>
           <p>
-            黑马记账不需要账号。你的支出默认只保存在这台电脑上；请定期导出完整备份。
+            番茄记账不需要账号。你的支出默认只保存在这台电脑上；请定期导出完整备份。
           </p>
         </div>
       </section>
@@ -225,7 +225,7 @@ export function SettingsPage({
             </div>
           </div>
           <p className="settings-description">
-            仅选择由黑马记账导出的 JSON 完整备份。恢复会覆盖当前账本，操作前请仔细确认。
+            仅选择由番茄记账导出的 JSON 完整备份。恢复会覆盖当前账本，操作前请仔细确认。
           </p>
           <button
             type="button"
@@ -242,7 +242,7 @@ export function SettingsPage({
           <div className="about-brand">
             <img src="/logo.svg" alt="" />
             <div>
-              <h2>黑马记账</h2>
+              <h2>番茄记账</h2>
               <span>版本 {version}</span>
             </div>
           </div>

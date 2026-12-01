@@ -38,4 +38,4 @@ if (Test-Path -LiteralPath $vswhere) {
 }
 
 $env:npm_config_cache = Join-Path $PSScriptRoot "..\..\.npm-cache"
-Write-Output "黑马记账开发环境已就绪。"
+Write-Output "番茄记账开发环境已就绪。"

@@ -153,8 +153,8 @@ function App() {
         <div className="brand">
           <img src="/logo.svg" alt="" className="brand-mark" />
           <div>
-            <strong>黑马记账</strong>
-            <span>BLACK HORSE</span>
+            <strong>番茄记账</strong>
+            <span>FANQIE</span>
           </div>
         </div>
 
@@ -184,7 +184,7 @@ function App() {
             </div>
           </div>
           <p className="sidebar-date">{todayText}</p>
-          <p className="sidebar-version">黑马记账 · 0.1.1</p>
+          <p className="sidebar-version">番茄记账 · 0.1.1</p>
         </div>
       </aside>
 
