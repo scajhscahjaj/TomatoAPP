@@ -1,32 +1,91 @@
-# 番茄记账
+<p align="center">
+  <img src="app/public/logo.svg" width="96" alt="番茄记账 Logo" />
+</p>
 
-一款使用人民币、两级分类、本地保存的个人支出记录桌面应用。
+<h1 align="center">番茄记账</h1>
 
-## Windows 安装包
+<p align="center">
+  一款专注于人民币支出的轻量、离线、本地优先 Windows 桌面记账应用。
+</p>
 
-- 推荐：[番茄记账_0.1.1_Windows_x64_安装版.exe](release/Windows/番茄记账_0.1.1_Windows_x64_安装版.exe)
-- 备选：[番茄记账_0.1.1_Windows_x64.msi](release/Windows/番茄记账_0.1.1_Windows_x64.msi)
+<p align="center">
+  <strong>当前版本：0.1.1</strong> · Windows 10/11 64 位
+</p>
+
+番茄记账帮你快速记下每一笔花销，通过“一级大类 + 二级小类”整理支出，并用月度统计看清钱花在了哪里。应用无需注册账号，账本默认只保存在当前电脑上。
+
+## 下载安装
+
+推荐下载 EXE 安装版：
+
+- [番茄记账 0.1.1 Windows 安装版（EXE）](release/Windows/番茄记账_0.1.1_Windows_x64_安装版.exe)
+- [番茄记账 0.1.1 Windows 安装包（MSI）](release/Windows/番茄记账_0.1.1_Windows_x64.msi)
 - [SHA-256 校验值](release/Windows/SHA256SUMS-番茄记账-0.1.1.txt)
 
-推荐双击 `.exe` 安装。当前安装包还没有购买商业代码签名，因此 Windows
-可能显示 SmartScreen 提示。请只运行由本项目生成的安装包，并在提示页面中按
-Windows 给出的选项确认本次安装。
+双击 EXE 后按照安装向导完成安装。当前安装包尚未购买商业代码签名，Windows SmartScreen 可能提示“未知发布者”。请确认安装包来自本仓库后再继续安装。
 
-## 已实现功能
+如果下载的是 MSI，可以双击安装，也可以在 PowerShell 中运行：
 
-- 人民币支出新增、编辑和删除；
-- 一级大类 + 二级小类，共 71 个受保护的默认分类；
-- 支持新增、改名和删除用户自己创建的一级、二级分类；
-- 正在被账目使用的自定义分类会禁止删除，避免账目分类错乱；
-- 首页月度、今日与平均支出；
-- 按月查看支出明细；
-- 按分类、关键词搜索账目；
-- 一级和二级分类统计；
-- CSV 导出；
-- 完整 JSON 备份和恢复；
-- 本地 SQLite 保存，无需账号，核心功能无需联网。
+```powershell
+msiexec /i "番茄记账_0.1.1_Windows_x64.msi"
+```
 
-## 数据位置
+## 核心功能
+
+### 快速记账
+
+- 记录人民币支出金额、日期、时间和备注
+- 每笔支出必须选择一级大类和二级小类
+- 支持新增、编辑和删除账目
+- 首页显示本月支出、今日支出、平均支出和最近记录
+
+### 两级分类
+
+- 内置 71 个受保护的一级、二级默认分类
+- 预置分类不能改名或删除，避免误操作
+- 可以新增自己的一级、二级分类
+- 可以修改或删除自己创建的分类
+- 正在被账目使用的分类会被保护，不能直接删除
+
+### 查询与统计
+
+- 按月切换账目和统计数据
+- 按一级分类、二级分类查看支出构成
+- 按分类或关键词搜索账目
+- 查看月度总额、分类占比和分类明细
+
+### 导出与备份
+
+- 导出 CSV，可用 Excel、WPS 等表格软件打开
+- 导出 JSON 完整备份，包含账目和自定义分类
+- 从完整备份恢复账本
+- 恢复前会提示覆盖风险
+
+## 页面概览
+
+| 页面 | 主要用途 |
+| --- | --- |
+| 首页 | 查看本月概况、最近账目并快速记一笔 |
+| 明细 | 浏览、搜索、筛选、编辑和删除账目 |
+| 统计 | 查看一级、二级分类的月度支出构成 |
+| 设置 | 管理分类、导出 CSV、备份与恢复账本 |
+
+## 技术栈
+
+| 层级 | 技术 | 作用 |
+| --- | --- | --- |
+| 桌面容器 | Tauri 2 | 构建轻量 Windows 桌面应用，连接前端与本地系统 |
+| 前端界面 | React 19 + TypeScript | 构建记账表单、明细、统计和设置页面 |
+| 构建工具 | Vite 8 | 开发服务器和生产资源构建 |
+| 本地后端 | Rust | 处理数据库、文件选择和系统级操作 |
+| 数据库 | SQLite + rusqlite | 在本机可靠保存账目和分类 |
+| 数据交换 | serde + JSON | 实现完整账本备份与恢复 |
+
+项目采用前后端分离结构：React 负责界面展示，Rust 负责本地数据与系统能力，SQLite 负责持久化保存。
+
+## 数据与隐私
+
+番茄记账不需要账号，不上传账目，不接入广告、行为统计或第三方追踪服务。
 
 Windows 数据默认保存在：
 
@@ -34,37 +93,101 @@ Windows 数据默认保存在：
 C:\Users\<你的用户名>\AppData\Roaming\com.fanqie.ledger
 ```
 
-设置页面会显示当前电脑的准确路径。首次启动“番茄记账”时，程序会自动复制旧版
-账本，并保留旧文件作为回退备份。日常备份请使用应用中的“导出完整备份”，不要
-直接编辑数据库文件。
+应用设置页会显示当前电脑上的准确路径。首次启动“番茄记账”时，程序会自动迁移旧版账本，并保留旧文件作为回退备份。
 
-## 项目结构
+建议定期使用设置页中的“导出完整备份”。日常使用不要手动移动或修改 SQLite 数据库文件，否则可能导致账本损坏。
 
-- `Codex.md`：产品、协作规则与技术决策记录；
-- `app/`：Tauri 2 + React + TypeScript 应用源码；
-- `app/src-tauri/`：Rust 桌面与 SQLite 数据层；
-- `app/scripts/dev-env.ps1`：加载 E 盘开发工具；
-- `release/Windows/`：Windows 安装成品。
+## 使用建议
 
-## 开发与运行
+1. 第一次使用时先浏览预置分类，确认是否覆盖自己的日常支出。
+2. 如果有特殊消费类型，可以在“设置 → 分类管理”中新增一级和二级分类。
+3. 消费后尽快记一笔，日期默认当天，减少漏记。
+4. 每周或每月查看统计，检查主要支出类别。
+5. 每月至少导出一次完整备份，并把备份文件保存在其他磁盘或云盘。
 
-开发工具位于 `E:\BlackHorseDevTools`。在 PowerShell 中运行：
+## 本地开发
+
+### 环境要求
+
+- Windows 10/11 64 位
+- Node.js 与 npm
+- Rust 与 Cargo
+- Microsoft C++ Build Tools
+- Microsoft Edge WebView2 Runtime
+
+### 启动开发环境
+
+```powershell
+cd app
+npm install
+npm run tauri dev
+```
+
+在当前开发电脑上，也可以通过项目脚本加载已经安装到 E 盘的工具：
 
 ```powershell
 cd app
 powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ". '.\scripts\dev-env.ps1'; & 'E:\java\Node.js\npm.cmd' run tauri dev"
 ```
 
-后续功能改动默认直接运行程序查看效果，不生成安装包。
+### 检查与构建
 
-只有在用户明确要求打包时，才运行：
+检查 TypeScript：
 
 ```powershell
 cd app
-powershell.exe -NoProfile -ExecutionPolicy Bypass -Command ". '.\scripts\dev-env.ps1'; & 'E:\java\Node.js\npm.cmd' run tauri build"
+npm run check
 ```
 
-## 平台范围
+构建前端：
 
-当前项目只交付 Windows 版本，不再制作或验证 macOS 安装包。后续如需增加
-macOS 支持，必须先重新评估构建、签名和测试方案，并由用户确认后才能扩大范围。
+```powershell
+cd app
+npm run build
+```
+
+运行 Rust 数据层测试：
+
+```powershell
+cd app
+cargo test --manifest-path .\src-tauri\Cargo.toml
+```
+
+只有需要生成安装包时才运行：
+
+```powershell
+cd app
+npm run tauri build
+```
+
+## 项目结构
+
+```text
+番茄记账APP/
+├─ app/                     React + TypeScript 前端
+│  ├─ src/components/      通用界面组件
+│  ├─ src/pages/           首页、明细、统计、设置页面
+│  ├─ src/lib/             前端 API 与格式化工具
+│  └─ src-tauri/           Rust 桌面端与 SQLite 数据层
+├─ release/Windows/        Windows 安装包与校验文件
+├─ Codex.md                产品需求、协作规则和技术决策记录
+└─ README.md               项目说明
+```
+
+## 当前限制
+
+- 当前只支持 Windows 10/11 64 位
+- 目前只记录支出，不包含收入、预算和账户余额
+- 不提供云同步、多设备同步和在线账号
+- 安装包暂未配置商业代码签名
+- 数据默认只保存在当前电脑，请自行保管完整备份
+
+## 文档与仓库
+
+- GitHub 仓库：[scajhscahjaj/TomatoAPP](https://github.com/scajhscahjaj/TomatoAPP)
+- 产品与技术决策：[Codex.md](Codex.md)
+- 开发工具脚本：[app/scripts/dev-env.ps1](app/scripts/dev-env.ps1)
+
+---
+
+番茄记账目前处于早期持续完善阶段。提交问题或功能建议前，请先确认问题是否可以稳定复现，并说明使用的 Windows 版本和应用版本。
