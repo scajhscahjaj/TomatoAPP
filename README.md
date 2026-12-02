@@ -193,9 +193,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\quality-gate\Insta
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\quality-gate\tests\Run-GateTests.ps1
 ```
 
-门禁配置位于 `.codex/quality-gate.json`。当前使用 `advisory`（观察）模式，不合格结果会显示
-警告但仍允许提交；现有高风险问题修复后改为 `enforce`（强制）模式，缺少标记、测试失败、
-高风险质量问题、注释覆盖率不足或代码指纹不一致都会被拒绝。
+门禁配置位于 `.codex/quality-gate.json`。当前使用 `enforce`（强制）模式：缺少标记、测试
+失败、高风险质量问题、注释覆盖率不足或代码指纹不一致都会被拒绝提交或推送。
 
 在 Codex 中执行受门禁保护的存档时，直接说“让 gitcommit-agent 存档”即可。它会并行调用
 `tester` 和 `quality-engineer`，核验标记后再使用 `git-save` 提交和推送。自定义 Agent

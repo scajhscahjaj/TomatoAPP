@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "mode": "advisory",
+  "mode": "enforce",
   "markerMaxAgeHours": 24,
   "minimumCommentDensity": 0.3,
   "blockingSeverities": ["critical", "high"],

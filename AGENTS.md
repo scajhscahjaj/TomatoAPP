@@ -11,6 +11,6 @@
 
 - 不得使用 `git commit --no-verify` 或 `git push --no-verify` 绕过质量门禁。
 - 用户在 Codex 中要求存档时，优先使用 `gitcommit-agent`。
-- 该项目当前处于 `advisory` 观察模式；切换为 `enforce` 前必须先验证测试、类型检查、构建、安全和注释结果。
+- 该项目当前处于 `enforce` 强制模式；缺少有效标记或质量检查不通过时必须拒绝提交和推送。
 - 质量通过标记必须绑定当前暂存代码的 `baseHead` 与 `tree`；不得手写伪造通过结论。
 - 不生成安装包，除非用户明确要求。
