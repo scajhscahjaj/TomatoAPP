@@ -1,0 +1,18 @@
+{
+  "folders": [
+    {
+      "name": "番茄记账APP",
+      "path": "."
+    },
+    {
+      "name": "Codex 技能",
+      "path": "C:/Users/lenovo/.codex/skills"
+    },
+    {
+      "path": "C:/Users/lenovo/.codex/agents"
+    }
+  ],
+  "settings": {
+    "window.title": "番茄记账APP + Codex 技能"
+  }
+}

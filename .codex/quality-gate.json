@@ -1,0 +1,9 @@
+{
+  "schemaVersion": 1,
+  "mode": "advisory",
+  "markerMaxAgeHours": 24,
+  "minimumCommentDensity": 0.3,
+  "blockingSeverities": ["critical", "high"],
+  "reviewScope": "layered",
+  "requiredMarkers": ["tester", "quality"]
+}

@@ -952,6 +952,16 @@ mod tests {
         }
     }
 
+    fn expense_input(primary: &str, secondary: &str) -> ExpenseInput {
+        ExpenseInput {
+            amount_cents: 1_250,
+            occurred_at: "2026-12-01T12:30".to_string(),
+            primary_category_id: primary.to_string(),
+            secondary_category_id: secondary.to_string(),
+            note: "工作日午餐".to_string(),
+        }
+    }
+
     #[test]
     fn preset_categories_cannot_be_renamed_or_deleted() {
         let mut connection = test_connection();
@@ -994,6 +1004,65 @@ mod tests {
         )
         .unwrap_err();
         assert!(duplicate.contains("同名分类"));
+    }
+
+    #[test]
+    fn valid_expense_input_passes_validation() {
+        let connection = test_connection();
+        validate_expense(&connection, &expense_input("food", "food.lunch")).unwrap();
+    }
+
+    #[test]
+    fn expense_validation_rejects_invalid_amounts() {
+        let connection = test_connection();
+
+        for amount in [0, -1] {
+            let mut input = expense_input("food", "food.lunch");
+            input.amount_cents = amount;
+            let error = validate_expense(&connection, &input).unwrap_err();
+            assert_eq!(error, "金额必须大于 0");
+        }
+
+        let mut input = expense_input("food", "food.lunch");
+        input.amount_cents = MAX_AMOUNT_CENTS + 1;
+        let error = validate_expense(&connection, &input).unwrap_err();
+        assert_eq!(error, "单笔金额不能超过 9,999,999.99 元");
+    }
+
+    #[test]
+    fn expense_validation_rejects_invalid_time_and_long_note() {
+        let connection = test_connection();
+
+        let mut input = expense_input("food", "food.lunch");
+        input.occurred_at = "2026-02-30T12:30".to_string();
+        let error = validate_expense(&connection, &input).unwrap_err();
+        assert_eq!(error, "请选择有效的支出日期和时间");
+
+        let mut input = expense_input("food", "food.lunch");
+        input.note = "备".repeat(201);
+        let error = validate_expense(&connection, &input).unwrap_err();
+        assert_eq!(error, "备注不能超过 200 个字");
+    }
+
+    #[test]
+    fn expense_validation_requires_a_matching_primary_and_secondary_category() {
+        let connection = test_connection();
+
+        let input = expense_input("missing", "food.lunch");
+        let error = validate_expense(&connection, &input).unwrap_err();
+        assert_eq!(error, "一级分类不存在");
+
+        let input = expense_input("food", "transport.taxi");
+        let error = validate_expense(&connection, &input).unwrap_err();
+        assert_eq!(error, "二级分类与一级分类不匹配");
+    }
+
+    #[test]
+    fn csv_cell_escapes_delimiters_quotes_and_line_breaks() {
+        assert_eq!(csv_cell("午餐"), "午餐");
+        assert_eq!(csv_cell("午餐,饮料"), "\"午餐,饮料\"");
+        assert_eq!(csv_cell("他说\"好吃\""), "\"他说\"\"好吃\"\"\"");
+        assert_eq!(csv_cell("第一行\n第二行"), "\"第一行\n第二行\"");
     }
 
     #[test]

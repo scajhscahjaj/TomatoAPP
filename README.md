@@ -154,12 +154,52 @@ cd app
 npm run build
 ```
 
+运行前端单元测试：
+
+```powershell
+cd app
+npm test
+```
+
+开发时监听文件变化并自动重跑测试：
+
+```powershell
+cd app
+npm run test:watch
+```
+
 运行 Rust 数据层测试：
 
 ```powershell
 cd app
 cargo test --manifest-path .\src-tauri\Cargo.toml
 ```
+
+### Git 提交质量门禁
+
+项目使用 Git 原生 `pre-commit` 和 `pre-push` Hook。Hook 不会直接运行 AI，而是核对
+`tester` 与 `quality-engineer` 针对同一份暂存代码生成的通过标记。代码在检查后发生变化时，
+旧标记会立即失效。
+
+首次安装或重新配置本机 Hook：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\quality-gate\Install-GitHooks.ps1
+```
+
+运行门禁脚本自测：
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\quality-gate\tests\Run-GateTests.ps1
+```
+
+门禁配置位于 `.codex/quality-gate.json`。当前使用 `advisory`（观察）模式，不合格结果会显示
+警告但仍允许提交；现有高风险问题修复后改为 `enforce`（强制）模式，缺少标记、测试失败、
+高风险质量问题、注释覆盖率不足或代码指纹不一致都会被拒绝。
+
+在 Codex 中执行受门禁保护的存档时，直接说“让 gitcommit-agent 存档”即可。它会并行调用
+`tester` 和 `quality-engineer`，核验标记后再使用 `git-save` 提交和推送。自定义 Agent
+在会话启动时加载；新安装后需要从番茄记账目录重新打开 Codex。
 
 只有需要生成安装包时才运行：
 
@@ -172,11 +212,14 @@ npm run tauri build
 
 ```text
 番茄记账APP/
+├─ .githooks/               提交与推送质量门禁
+├─ .codex/                  项目级质量门禁配置
 ├─ app/                     React + TypeScript 前端
 │  ├─ src/components/      通用界面组件
 │  ├─ src/pages/           首页、明细、统计、小游戏、设置页面
 │  ├─ src/lib/             前端 API 与格式化工具
 │  └─ src-tauri/           Rust 桌面端与 SQLite 数据层
+├─ scripts/quality-gate/    门禁测试、标记和验证脚本
 ├─ release/Windows/        Windows 安装包与校验文件
 ├─ Codex.md                产品需求、协作规则和技术决策记录
 └─ README.md               项目说明
